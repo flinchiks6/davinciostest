@@ -72,7 +72,12 @@ jobs:
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
             echo "UBports boot build failed with rc=$rc" >&2
-            tail -n 100 /tmp/ubports-build.log >&2
+            tr '\r' '\n' < /tmp/ubports-build.log | tr -d '\b' | tail -n 100 >&2
+            msg=$(tr '\r' '\n' < /tmp/ubports-build.log \
+              | tr -d '\b' | tail -n 80 \
+              | sed -e 's/%/%25/g' \
+              | awk '{printf "%s%%0A", $0}')
+            echo "::error title=UBports boot build failed (rc=$rc)::${msg}"
             exit "$rc"
           fi
 
