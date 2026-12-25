@@ -109,14 +109,15 @@ jobs:
             set -ex
             ./build.sh
             test -s out/device_davinci.tar.xz
-            # The rootfs needs several GiB. Kernel intermediates are no longer
-            # needed after the device tarball has been produced.
-            rm -rf workdir/downloads/KERNEL_OBJ workdir/tmp
+            python3 workdir/downloads/avb/avbtool make_vbmeta_image \
+              --flags 3 --padding_size 4096 --output out/vbmeta.img
+            # The rootfs needs several GiB. Neither the kernel source nor the
+            # kernel/toolchain build directory is needed for the OTA/image
+            # steps below, so remove them before creating rootfs.img.
+            rm -rf workdir kernel-src
             df -h /
             ./build/prepare-fake-ota.sh out/device_davinci.tar.xz ota
             ./build/system-image-from-ota.sh ota/ubuntu_command out
-            python3 workdir/downloads/avb/avbtool make_vbmeta_image \
-              --flags 3 --padding_size 4096 --output out/vbmeta.img
             test -s out/system.img
             ls -lh out/
           ) 2>&1 | tee /tmp/ubports-full.log
@@ -125,11 +126,12 @@ jobs:
             {
               echo "## full UBports build failed (rc=$rc)"
               echo '```'
-              tail -n 100 /tmp/ubports-full.log
+              tr '\r' '\n' < /tmp/ubports-full.log | tr -d '\b' | tail -n 100
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            msg=$(tail -n 80 /tmp/ubports-full.log \
-              | sed -e 's/%/%25/g' -e 's/\r/%0D/g' \
+            msg=$(tr '\r' '\n' < /tmp/ubports-full.log \
+              | tr -d '\b' | tail -n 80 \
+              | sed -e 's/%/%25/g' \
               | awk '{printf "%s%%0A", $0}')
             echo "::error title=full UBports build failed (rc=$rc)::${msg}"
             exit "$rc"
@@ -140,7 +142,8 @@ jobs:
         run: |
           mkdir -p port/build-logs
           if [ -f /tmp/ubports-full.log ]; then
-            tail -n 250 /tmp/ubports-full.log > port/build-logs/full-build.log
+            tr '\r' '\n' < /tmp/ubports-full.log | tr -d '\b' \
+              | tail -n 250 > port/build-logs/full-build.log
           fi
           if [ -f /tmp/ubports-build.log ]; then
             tail -n 250 /tmp/ubports-build.log > port/build-logs/boot-build.log
