@@ -104,13 +104,56 @@ jobs:
         env:
           UT_KERNEL_SOURCE: file://${{ github.workspace }}/port/kernel-src
         run: |
-          ./build.sh
-          ./build/prepare-fake-ota.sh out/device_davinci.tar.xz ota
-          ./build/system-image-from-ota.sh ota/ubuntu_command out
-          python3 workdir/downloads/avb/avbtool make_vbmeta_image \
-            --flags 3 --padding_size 4096 --output out/vbmeta.img
-          test -s out/system.img
-          ls -lh out/
+          set +e
+          (
+            set -ex
+            ./build.sh
+            test -s out/device_davinci.tar.xz
+            # The rootfs needs several GiB. Kernel intermediates are no longer
+            # needed after the device tarball has been produced.
+            rm -rf workdir/downloads/KERNEL_OBJ workdir/tmp
+            df -h /
+            ./build/prepare-fake-ota.sh out/device_davinci.tar.xz ota
+            ./build/system-image-from-ota.sh ota/ubuntu_command out
+            python3 workdir/downloads/avb/avbtool make_vbmeta_image \
+              --flags 3 --padding_size 4096 --output out/vbmeta.img
+            test -s out/system.img
+            ls -lh out/
+          ) 2>&1 | tee /tmp/ubports-full.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            {
+              echo "## full UBports build failed (rc=$rc)"
+              echo '```'
+              tail -n 100 /tmp/ubports-full.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            msg=$(tail -n 80 /tmp/ubports-full.log \
+              | sed -e 's/%/%25/g' -e 's/\r/%0D/g' \
+              | awk '{printf "%s%%0A", $0}')
+            echo "::error title=full UBports build failed (rc=$rc)::${msg}"
+            exit "$rc"
+          fi
+
+      - name: Preserve the full-build log on failure
+        if: failure()
+        run: |
+          mkdir -p port/build-logs
+          if [ -f /tmp/ubports-full.log ]; then
+            tail -n 250 /tmp/ubports-full.log > port/build-logs/full-build.log
+          fi
+          if [ -f /tmp/ubports-build.log ]; then
+            tail -n 250 /tmp/ubports-build.log > port/build-logs/boot-build.log
+          fi
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ut-davinci-failure-log
+          path: port/build-logs/
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload the Ubuntu Touch system image
         if: ${{ github.event_name == 'pull_request' || inputs.full }}
