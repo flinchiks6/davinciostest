@@ -32,32 +32,28 @@
 
 ## Статус и артефакты
 
-Текущая boot-only сборка:
-[`51951644651`](https://github.com/flinchiks6/davinciostest/actions/runs/51951644651)
-— успешно. Шаг `Verify davinci boot partition geometry` включил
-`avbtool verify_image` и Python structural check; общий `Verify image headers
-and layout` также завершился с `success`. Это не подтверждает загрузку на
-телефоне.
+Подтверждённая full-сборка:
+[`51954112627`](https://github.com/flinchiks6/davinciostest/actions/runs/51954112627)
+— успешно на commit `5f0de84`. Шаг `Verify davinci boot partition geometry`
+включил `avbtool verify_image` и Python structural check; `system.img` собран
+и загружен, общий `Verify image headers and layout` также прошёл. Это проверка
+структуры образов в CI, а не подтверждение загрузки на телефоне.
 
-Артефакт `ut-davinci-boot` (ID `17914317981`, ZIP `20 737 507` байт) содержит
-`boot.img`, `dtbo.img` и `vbmeta.img`. В этом run был `full=false`, поэтому
-`system.img` не собирался.
-
-| Артефакт Actions | Файлы | Назначение |
+| Артефакт Actions | ID / размер ZIP | Файлы |
 | --- | --- | --- |
-| `ut-davinci-boot` | `boot.img`, `dtbo.img`, `vbmeta.img` | Текущая boot-only сборка |
-| `ut-davinci-system` | `system.img` | Только предыдущая full-сборка; нужен новый full run |
-| `ut-davinci-failure-log` | логи сборки | Диагностика неудачной сборки |
+| `ut-davinci-boot` | `17915297338` / `20 737 775` байт | `boot.img`, `dtbo.img`, `vbmeta.img` |
+| `ut-davinci-system` | `17915159973` / `1 180 240 972` байта | `system.img` |
+
+Предыдущий boot-only run [`51951644651`](https://github.com/flinchiks6/davinciostest/actions/runs/51951644651)
+также прошёл проверки, но там был `full=false` и `system.img` не собирался.
 
 > **Важно:** run [`51875886932`](https://github.com/flinchiks6/davinciostest/actions/runs/51875886932)
 > и его артефакты собраны **до** исправления boot geometry. Не используйте старый
 > `boot.img` как исправленный образ: в нём может отсутствовать AVB footer,
-> ожидаемый Android 11 davinci device trees. Для полного `system.img` нужен новый
-> run с `full=true`.
+> ожидаемый Android 11 davinci device trees.
 
-Артефакты хранятся в Actions 14 дней. Откройте
-[Actions](https://github.com/flinchiks6/davinciostest/actions/workflows/ubports.yml)
-и скачайте `ut-davinci-boot` из run `51951644651`.
+Артефакты хранятся в Actions 14 дней. Для полного набора скачайте оба ZIP
+из run `51954112627` на странице [Actions](https://github.com/flinchiks6/davinciostest/actions/workflows/ubports.yml).
 
 ## Перед установкой
 
@@ -97,10 +93,8 @@ fastboot getvar unlocked
 
 ### 2. Скачайте образы
 
-Скачайте `ut-davinci-boot` из текущего boot-only run. `ut-davinci-system`
-нужно взять из отдельного full run с `full=true`; в boot-only артефакте его нет.
-После распаковки boot-only артефакта будут `boot.img`, `dtbo.img`, `vbmeta.img`;
-для full-набора дополнительно потребуется `system.img`:
+Скачайте оба артефакта из full run `51954112627` и распакуйте их в одну папку.
+Должны быть:
 
 ```text
 boot.img

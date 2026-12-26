@@ -231,14 +231,19 @@ The previously inspected firmware page listed MD5 `9ce20c36aaef598af2c24c205ac72
 
 - Run [`51951644651`](https://github.com/flinchiks6/davinciostest/actions/runs/51951644651)
   on commit `adb8caa7f89ac69037c49d71cdf1294207c0fac6` completed successfully
-  with `full=false` (boot-only).
-- The `Verify davinci boot partition geometry` step ran both
+  with `full=false` (boot-only). Its `ut-davinci-boot` artifact had ID
+  `17914317981` and ZIP size `20,737,507` bytes.
+- Full run [`51954112627`](https://github.com/flinchiks6/davinciostest/actions/runs/51954112627)
+  on commit `5f0de846175307456ecad32517487c3b275b32f6` completed successfully
+  in 29m26s. The `Verify davinci boot partition geometry` step ran both
   `avbtool verify_image --image out/boot.img` and
-  `scripts/verify-davinci-boot.py out/boot.img`; both passed. The separate
-  `Verify image headers and layout` step also passed. The full system-image
-  steps were skipped as requested by `full=false`.
-- Artifact `ut-davinci-boot` has ID `17914317981` and ZIP size `20,737,507`
-  bytes. It contains `boot.img`, `dtbo.img`, and `vbmeta.img`.
+  `scripts/verify-davinci-boot.py out/boot.img`; both passed. The full
+  `system.img` build and upload passed, and the separate
+  `Verify image headers and layout` step also passed.
+- Full-run artifacts are `ut-davinci-boot` ID `17915297338` (ZIP
+  `20,737,775` bytes; `boot.img`, `dtbo.img`, `vbmeta.img`) and
+  `ut-davinci-system` ID `17915159973` (ZIP `1,180,240,972` bytes;
+  `system.img`).
 - `gh run download` and a separate `wget` attempt both failed while following
   the GitHub artifact redirect to Azure with `EOF`/network errors. Therefore no
   local copy of the new `boot.img` was available for an independent header,
@@ -256,8 +261,8 @@ GitHub Actions is suitable for building, checking, and generating artifacts. Unl
 ## 5. Unresolved items and cautions
 
 - **Implementation status:** UBports / Ubuntu Touch is selected. The follow-up
-  boot-only CI build passed its structural/AVB checks; no flashing or hardware
-  validation was performed by the agent.
+  full CI build passed its structural/AVB and image-layout checks; no flashing
+  or hardware validation was performed by the agent.
 - **No fresh device verification:** this task did not inspect the phone, its current vendor, its exact model variant, or its ARB state.
 - **ARB:** do not rely on claims that `davinci` has no anti-rollback protection. Compare the exact ROM's ARB index with the device index before any downgrade or flashing operation.
 - **Vendor consistency:** the LineageOS blob list names a China MIUI default plus a Global-pinned DRM blob. Do not mix China, Global, Axion/LineageOS 24, or Android 16 vendor files with the Halium 11/API 30 route without a compatibility review.
