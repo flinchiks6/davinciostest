@@ -115,6 +115,22 @@ The build-tools scripts fetch these external inputs (URLs and channels are branc
 
 Reference only, not a davinci device tree: `ubports/porting/community-ports/android11/xiaomi-mi-a3/kernel-xiaomi-laurel_sprout`, branch `halium-11`, is the same SM6150-family kernel lineage used as a patch reference by `ut-davinci`.
 
+### Boot geometry follow-up (2026-12-25)
+
+The pinned davinci Android device configurations consistently specify
+`BOARD_BOOTIMAGE_PARTITION_SIZE := 134217728` (128 MiB), while the pinned UT
+scaffold leaves `deviceinfo_bootimg_partition_size` unset. In the inspected
+`make-bootimage.sh`, `avb_add_hash_footer` is called only when that variable is
+non-empty. Consequently, a successful CI header check does not prove that the
+produced `boot.img` has the required partition padding/AVB footer.
+
+The workflow now sets the boot size explicitly and runs a structural check for
+the 128 MiB image and its `AVBf` footer. This is a build-configuration fix, not
+a hardware-boot result. The separate `systempart`/dynamic-partitions question
+still requires device preflight: LineageOS 23.2 describes retrofit dynamic
+partitions, whereas the selected installation route is Global MIUI Android 11.
+No universal `fastboot flash system` sequence is asserted without that check.
+
 ## 3. Droidian route
 
 ### Device scaffold

@@ -34,7 +34,7 @@ jobs:
           ref: 849f3f9d8b3afa64ab2aece128cfa401a4c28066
           path: port
 
-      - name: Pin UBports build tools and system partition size
+      - name: Pin UBports build tools and davinci partition geometry
         working-directory: port
         run: |
           # The scaffold clones the default branch itself; pin the inspected
@@ -46,7 +46,12 @@ jobs:
           # The scaffold's smaller 3072M value is too small for the 24.04-2.x
           # rootfs plus the generic Halium image.
           sed -i 's/^deviceinfo_system_partition_size=.*/deviceinfo_system_partition_size="3584M"/' deviceinfo
-          grep '^deviceinfo_system_partition_size=' deviceinfo
+          # davinci also specifies a 128 MiB boot partition. The pinned
+          # make-bootimage.sh adds an AVB hash footer only when this variable
+          # is set; otherwise it silently emits an unpadded, footer-less image.
+          sed -i '/^deviceinfo_bootimg_partition_size=/d' deviceinfo
+          printf '\n# davinci boot partition: 128 MiB (LOS/Android 11 BoardConfig).\ndeviceinfo_bootimg_partition_size="134217728"\n' >> deviceinfo
+          grep -E '^deviceinfo_(system_partition_size|bootimg_partition_size)=' deviceinfo
 
       - name: Free disk space
         run: |
@@ -109,6 +114,10 @@ jobs:
           python3 workdir/downloads/avb/avbtool make_vbmeta_image \
             --flags 3 --padding_size 4096 --output out/vbmeta.img
           ls -lh out/
+
+      - name: Verify davinci boot partition geometry
+        working-directory: port
+        run: python3 ../scripts/verify-davinci-boot.py out/boot.img
 
       # Upload the small images before the much longer rootfs build so that a
       # full-build failure does not discard the boot artifacts.

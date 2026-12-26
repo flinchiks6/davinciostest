@@ -31,15 +31,21 @@
 
 ## Статус и артефакты
 
-Последняя проверенная полная сборка:
+Предыдущая полная сборка (до исправления boot geometry):
 [`51875886932`](https://github.com/flinchiks6/davinciostest/actions/runs/51875886932)
-— сборка и `Verify image headers and layout` завершились успешно.
+— сборка и `Verify image headers and layout` завершились успешно; это не
+подтверждает загрузку на телефоне.
 
 | Артефакт Actions | Файлы | Назначение |
 | --- | --- | --- |
 | `ut-davinci-boot` | `boot.img`, `dtbo.img`, `vbmeta.img` | Загрузка и настройки AVB |
 | `ut-davinci-system` | `system.img` | Система Ubuntu Touch |
 | `ut-davinci-failure-log` | логи сборки | Диагностика неудачной сборки |
+
+> **Важно:** run `51875886932` и его артефакты собраны **до** исправления
+> boot geometry. Не используйте старый `boot.img` как исправленный образ:
+> в нём может отсутствовать обязательный AVB footer. Дождитесь нового
+> successful run с шагом `Verify davinci boot partition geometry`.
 
 Артефакты хранятся в Actions 14 дней. Скачайте их со страницы
 [последнего успешного run](https://github.com/flinchiks6/davinciostest/actions/runs/51875886932)
@@ -93,50 +99,54 @@ vbmeta.img
 system.img
 ```
 
-### 3. Прошивка образов
+### 3. Обязательная проверка перед прошивкой
 
-Сначала `vbmeta`, затем `boot` и `system`:
-
-```bash
-fastboot flash vbmeta vbmeta.img
-fastboot flash boot boot.img
-fastboot flash system system.img
-```
-
-> `vbmeta.img` собран с отключённой проверкой AVB (`--flags 3`).
-> Его прошивка меняет настройки безопасности загрузчика: используйте его
-> только если вы понимаете последствия и уже сделали резервную копию.
-
-`dtbo.img` можно прошить, если вы хотите использовать собранный overlay.
-Иначе оставьте стоковый `dtbo`:
+**Не выполняйте `flash`, `erase`, `format` или `fastboot -w` только по
+симптомам загрузки.** Для выбранного маршрута Global MIUI Android 11 сначала
+получите read-only вывод fastboot:
 
 ```bash
-fastboot flash dtbo dtbo.img
+fastboot getvar all
+fastboot getvar partition-size:super
+fastboot getvar partition-size:vendor
+fastboot getvar partition-size:system
 ```
 
-### 4. Решение по `userdata`
-
-Scaffold предполагает чистый `userdata` для первой загрузки. Если вы
-переходите с Droidian/LVM, очистка удалит существующую систему и данные.
-Выполняйте эту команду **только после резервного копирования и осознанного
-выбора чистой установки**:
+Если доступен ADB или recovery, дополнительно проверьте:
 
 ```bash
-fastboot erase userdata
+adb shell getprop ro.boot.dynamic_partitions
+adb shell getprop ro.boot.super_partition
+adb shell getprop ro.vendor.build.version.sdk
+adb shell getprop ro.vndk.version
+adb shell mount | grep -E ' /system | /vendor '
 ```
 
-Если вы хотите сохранить данные, не выполняйте её; возможная несовместимость
-с существующим `userdata` должна быть проверена отдельно.
+Для Halium 11 нужен совместимый Android 11 vendor (обычно API 30). Если
+`ro.boot.dynamic_partitions=true`, `androidboot.super_partition=system`,
+`/system` или `/vendor` являются `dm-*`, либо fastboot не видит обычный
+physical `system`, **не используйте прямой `fastboot flash system system.img`**:
+это может быть dynamic-partitions layout, требующим fastbootd и отдельной
+инструкции. Пока layout не подтверждён, репозиторий не даёт универсальную
+flash-последовательность.
 
-### 5. Перезагрузка
+> `vbmeta.img` собран с отключённой проверкой AVB (`--flags 3`). Его прошивка
+> меняет настройки безопасности загрузчика; не выполняйте её до резервного
+> копирования и проверки preflight выше. `dtbo.img` тоже нужно сопоставить с
+> вашим вариантом устройства, прежде чем заменять стоковый overlay.
+
+### 4. Локальная проверка образа
+
+После скачивания `boot.img` можно проверить его структуру без подключения
+телефона:
 
 ```bash
-fastboot reboot
+python3 scripts/verify-davinci-boot.py boot.img
 ```
 
-Первая загрузка может занять больше времени. После неё проверьте базовые
-функции по одному: сенсорный ввод, USB, Wi-Fi, звук, камеру и радио.
-Bluetooth в исходном scaffold пока не включён.
+Проверка требует размер boot partition 128 MiB и наличие AVB hash footer.
+Она не доказывает совместимость `system`, `vendor` или `userdata` и не заменяет
+аппаратный тест.
 
 ## Сборка своими руками
 
