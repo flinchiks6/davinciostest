@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Check davinci's hardware-fix overlay in source or a device tarball.
+"""Check davinci's hardware-fix overlay in source, a tarball, or a rootfs image.
 
 This is a structural check, not a hardware test.  In particular, it cannot
 prove that Android init loaded a bind mount or that Wi-Fi/camera works on the
-phone.  The archive mode checks the paths produced by the UBports packaging
-step, where an incorrect overlay layout would otherwise be easy to miss.
+phone.  Archive and rootfs modes check the paths produced by the UBports
+packaging step, where an incorrect overlay layout would otherwise be easy to
+miss.  Rootfs mode uses debugfs and therefore does not mount the image.
 """
 
 from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 import tarfile
 from pathlib import Path
@@ -158,15 +160,69 @@ def check_archive(archive: Path) -> list[str]:
     return errors
 
 
+def check_rootfs(image: Path) -> list[str]:
+    """Check files in the raw ext4 rootfs without mounting it."""
+
+    errors: list[str] = []
+    prefix = "/opt/halium-overlay/"
+
+    def debugfs(command: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            ["debugfs", "-R", command, str(image)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=30,
+            check=False,
+        )
+
+    def exists(relative: str) -> bool:
+        result = debugfs(f"stat {prefix}{relative}")
+        output = result.stdout + result.stderr
+        if b"Inode:" in output:
+            return True
+        if b"not found" in output.lower() or b"could not" in output.lower():
+            return False
+        raise OSError(
+            f"debugfs could not inspect {prefix}{relative}: "
+            f"{output.decode('utf-8', errors='replace').strip()}"
+        )
+
+    def read(relative: str) -> bytes:
+        if not exists(relative):
+            raise KeyError(prefix + relative)
+        result = debugfs(f"cat {prefix}{relative}")
+        if result.returncode != 0:
+            raise OSError(
+                f"debugfs could not read {prefix}{relative}: "
+                f"{result.stderr.decode('utf-8', errors='replace').strip()}"
+            )
+        return result.stdout
+
+    try:
+        if not image.is_file():
+            raise OSError(f"rootfs image does not exist: {image}")
+        _check_contents(errors, read)
+        for relative in STALE_FILES:
+            _require(errors, not exists(relative),
+                     f"stale or overly broad rootfs entry: {prefix}{relative}")
+    except (OSError, subprocess.SubprocessError) as exc:
+        errors.append(f"cannot inspect rootfs image {image}: {exc}")
+    return errors
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("source", "archive"))
+    parser.add_argument("mode", choices=("source", "archive", "rootfs"))
     parser.add_argument("target", type=Path,
-                        help="scaffold source directory or device_davinci.tar.xz")
+                        help="scaffold directory, device_davinci.tar.xz, or rootfs.img")
     args = parser.parse_args(argv[1:])
 
-    errors = (check_source(args.target) if args.mode == "source"
-              else check_archive(args.target))
+    if args.mode == "source":
+        errors = check_source(args.target)
+    elif args.mode == "archive":
+        errors = check_archive(args.target)
+    else:
+        errors = check_rootfs(args.target)
     if errors:
         for error in errors:
             print(f"FAIL: {error}", file=sys.stderr)

@@ -196,7 +196,9 @@ host `/vendor` path. No `.halium-overlay-dir` is needed for the existing
 
 `scripts/verify-davinci-overlays.py` checks the source overlay and, in
 `archive` mode, the required `system/opt/halium-overlay/...` members of
-`device_davinci.tar.xz`. These are structural checks only. No image has yet
+`device_davinci.tar.xz`. In `rootfs` mode it uses `debugfs` to check the same
+files at `/opt/halium-overlay/...` in the raw `out/rootfs.img` without mounting
+it. These are structural checks only. No image has yet
 been built from this patch and no flash, Wi-Fi, camera, or other hardware test
 has been performed.
 

@@ -27,5 +27,7 @@ The generator adds the two camera nodes declared by the Global
 python3 ../scripts/verify-davinci-overlays.py source .
 ```
 
-No hardware validation has been performed. A CI image build and an on-device
+CI also checks the packaged device tarball and the raw `out/rootfs.img` with
+`scripts/verify-davinci-overlays.py archive` and `rootfs` modes. No hardware
+validation has been performed. A CI image build and an on-device
 boot/Wi-Fi/pop-up-camera test are still required.

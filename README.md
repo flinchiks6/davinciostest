@@ -200,7 +200,7 @@ descriptor. Локальный Python-checker не выполняет крипт
 **UBports Android 11 (davinci)** с `full = true` и скачайте готовые артефакты.
 Workflow сам получает pinned scaffold и build-tools, применяет hardware-fix
 patch, собирает kernel/boot/DTBO, создаёт `system.img` и запускает проверки
-исходных overlay, device tarball и образов. Старые артефакты выше собраны до
+исходных overlay, device tarball, raw rootfs и образов. Старые артефакты выше собраны до
 этого patch и не доказывают работоспособность новых Wi‑Fi/camera изменений.
 
 Для локальной сборки нужны Ubuntu 22.04, зависимости из workflow, достаточно
