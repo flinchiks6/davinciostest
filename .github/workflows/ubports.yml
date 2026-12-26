@@ -41,14 +41,16 @@ jobs:
           # revision so a later upstream change cannot alter this build.
           git clone https://gitlab.com/ubports/porting/community-ports/halium-generic-adaptation-build-tools.git build
           git -C build checkout --detach 585716f65a0fd5dc46efe7a552e4b5213fdbfb0d
-          # ArrowOS Android 11 davinci BoardConfig.mk specifies
+          # Android 11 davinci device trees (ArrowOS arrow-11.0 and
+          # ArianK16a lineage-18.1) specify
           # BOARD_SYSTEMIMAGE_PARTITION_SIZE=3758096384 bytes (3584 MiB).
           # The scaffold's smaller 3072M value is too small for the 24.04-2.x
-          # rootfs plus the generic Halium image.
+          # rootfs plus the generic Halium image. These are reference values,
+          # not a substitute for checking the phone's actual partition table.
           sed -i 's/^deviceinfo_system_partition_size=.*/deviceinfo_system_partition_size="3584M"/' deviceinfo
-          # davinci also specifies a 128 MiB boot partition. The pinned
-          # make-bootimage.sh adds an AVB hash footer only when this variable
-          # is set; otherwise it silently emits an unpadded, footer-less image.
+          # The same Android 11 device trees specify a 128 MiB boot partition.
+          # The pinned make-bootimage.sh adds an AVB hash footer only when this
+          # variable is set; otherwise it emits an unpadded, footer-less image.
           sed -i '/^deviceinfo_bootimg_partition_size=/d' deviceinfo
           printf '\n# davinci boot partition: 128 MiB (LOS/Android 11 BoardConfig).\ndeviceinfo_bootimg_partition_size="134217728"\n' >> deviceinfo
           grep -E '^deviceinfo_(system_partition_size|bootimg_partition_size)=' deviceinfo
@@ -117,7 +119,11 @@ jobs:
 
       - name: Verify davinci boot partition geometry
         working-directory: port
-        run: python3 ../scripts/verify-davinci-boot.py out/boot.img
+        run: |
+          # Independently verify the embedded VBMeta and boot hash descriptor,
+          # then check the davinci-specific size/header/footer layout.
+          python3 workdir/downloads/avb/avbtool verify_image --image out/boot.img
+          python3 ../scripts/verify-davinci-boot.py out/boot.img
 
       # Upload the small images before the much longer rootfs build so that a
       # full-build failure does not discard the boot artifacts.

@@ -15,8 +15,9 @@
 </p>
 
 > **Экспериментальный порт.** Образы собираются и проверяются в GitHub Actions,
-> но ещё не прошиты и не протестированы на телефоне. Не используйте устройство
-> как основной телефон до аппаратной проверки.
+> но такой CI-проверки недостаточно для доказательства загрузки. Я не выполнял
+> прошивку или аппаратные тесты; не используйте устройство как основной телефон
+> до проверок на нём.
 
 ## О проекте
 
@@ -44,12 +45,13 @@
 
 > **Важно:** run `51875886932` и его артефакты собраны **до** исправления
 > boot geometry. Не используйте старый `boot.img` как исправленный образ:
-> в нём может отсутствовать обязательный AVB footer. Дождитесь нового
-> successful run с шагом `Verify davinci boot partition geometry`.
+> в нём может отсутствовать AVB footer, ожидаемый Android 11 davinci
+> device trees. Дождитесь нового successful run с шагом
+> `Verify davinci boot partition geometry`.
 
-Артефакты хранятся в Actions 14 дней. Скачайте их со страницы
-[последнего успешного run](https://github.com/flinchiks6/davinciostest/actions/runs/51875886932)
-и распакуйте оба ZIP-архива в одну папку.
+Артефакты хранятся в Actions 14 дней. Откройте
+[Actions](https://github.com/flinchiks6/davinciostest/actions/workflows/ubports.yml),
+выберите новый successful run и скачайте оба ZIP-архива в одну папку.
 
 ## Перед установкой
 
@@ -107,6 +109,7 @@ system.img
 
 ```bash
 fastboot getvar all
+fastboot getvar partition-size:boot
 fastboot getvar partition-size:super
 fastboot getvar partition-size:vendor
 fastboot getvar partition-size:system
@@ -122,6 +125,10 @@ adb shell getprop ro.vndk.version
 adb shell mount | grep -E ' /system | /vendor '
 ```
 
+Сравните `partition-size:boot` с `134217728` байтами (128 MiB). Если fastboot
+сообщает другой размер или переменная отсутствует, не используйте этот образ:
+нужно сначала проверить точную ROM/layout и пересобрать геометрию.
+
 Для Halium 11 нужен совместимый Android 11 vendor (обычно API 30). Если
 `ro.boot.dynamic_partitions=true`, `androidboot.super_partition=system`,
 `/system` или `/vendor` являются `dm-*`, либо fastboot не видит обычный
@@ -130,10 +137,11 @@ physical `system`, **не используйте прямой `fastboot flash sy
 инструкции. Пока layout не подтверждён, репозиторий не даёт универсальную
 flash-последовательность.
 
-> `vbmeta.img` собран с отключённой проверкой AVB (`--flags 3`). Его прошивка
-> меняет настройки безопасности загрузчика; не выполняйте её до резервного
-> копирования и проверки preflight выше. `dtbo.img` тоже нужно сопоставить с
-> вашим вариантом устройства, прежде чем заменять стоковый overlay.
+> `vbmeta.img` собран с отключёнными верификацией AVB и hashtree (`--flags 3`).
+> Его прошивка меняет настройки безопасности загрузчика; не выполняйте её до
+> резервного копирования и проверки preflight выше. Это не доказывает
+> совместимость с вашим layout. `dtbo.img` тоже нужно сопоставить с вашим
+> вариантом устройства, прежде чем заменять стоковый overlay.
 
 ### 4. Локальная проверка образа
 
@@ -144,9 +152,12 @@ flash-последовательность.
 python3 scripts/verify-davinci-boot.py boot.img
 ```
 
-Проверка требует размер boot partition 128 MiB и наличие AVB hash footer.
-Она не доказывает совместимость `system`, `vendor` или `userdata` и не заменяет
-аппаратный тест.
+Проверка требует размер boot partition 128 MiB и наличие AVB hash footer —
+геометрию, указанную в Android 11 davinci device trees. В CI дополнительно
+выполняется `avbtool verify_image`, проверяющий embedded VBMeta и hash
+descriptor. Локальный Python-checker этой криптографической проверки не
+выполняет. Ни одна из проверок не доказывает совместимость `system`, `vendor`
+или `userdata` и не заменяет аппаратный тест.
 
 ## Сборка своими руками
 

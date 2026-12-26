@@ -117,19 +117,49 @@ Reference only, not a davinci device tree: `ubports/porting/community-ports/andr
 
 ### Boot geometry follow-up (2026-12-25)
 
-The pinned davinci Android device configurations consistently specify
-`BOARD_BOOTIMAGE_PARTITION_SIZE := 134217728` (128 MiB), while the pinned UT
-scaffold leaves `deviceinfo_bootimg_partition_size` unset. In the inspected
-`make-bootimage.sh`, `avb_add_hash_footer` is called only when that variable is
-non-empty. Consequently, a successful CI header check does not prove that the
-produced `boot.img` has the required partition padding/AVB footer.
+The pinned UT scaffold leaves `deviceinfo_bootimg_partition_size` unset. In the
+inspected `make-bootimage.sh`, `avb_add_hash_footer` is called only when that
+variable is non-empty. Consequently, a successful CI header check does not prove
+that the produced `boot.img` has the partition padding/AVB footer expected by an
+Android 11 davinci device tree.
 
-The workflow now sets the boot size explicitly and runs a structural check for
-the 128 MiB image and its `AVBf` footer. This is a build-configuration fix, not
-a hardware-boot result. The separate `systempart`/dynamic-partitions question
-still requires device preflight: LineageOS 23.2 describes retrofit dynamic
-partitions, whereas the selected installation route is Global MIUI Android 11.
-No universal `fastboot flash system` sequence is asserted without that check.
+Two inspected Android 11 custom-ROM device trees provide a reference geometry:
+
+- `ArrowOS-Devices/android_device_xiaomi_davinci`, branch `arrow-11.0` (branch
+  tip `4eacfccfe7b9d0c5c7c858d51282c74ba0ab1afe`): `BoardConfig.mk` specifies
+  `BOARD_BOOTIMAGE_PARTITION_SIZE := 134217728`,
+  `BOARD_SYSTEMIMAGE_PARTITION_SIZE := 3758096384` (3584 MiB),
+  `BOARD_VENDORIMAGE_PARTITION_SIZE := 1610612736` (1536 MiB), and
+  `BOARD_AVB_ENABLE := true`.
+- `ArianK16a/android_device_xiaomi_davinci`, branch `lineage-18.1` (branch tip
+  `0f61008b72e3eed82b07b0fb433f72d399c7f36a`): the same boot/system/vendor
+  sizes and `BOARD_AVB_ENABLE := true`, with AVB flags `3`. Its conditional
+  header selection uses header v2 when the DTB is separated, which is relevant
+  to the pinned UT scaffold but is not proof of the phone's header.
+
+These are custom-ROM references, **not stock MIUI images and not current
+LineageOS 23.2/Android 16 configuration**. In particular, the official LOS
+`lineage-18.0` common tree inspected during this follow-up has a different
+dynamic-partition layout and a `0x04000000` (64 MiB) boot value; the 128 MiB
+value must not be generalized to every LOS branch. The user's reported
+`partition-size:system` value is 3758096384 bytes, which matches the A11
+reference, but the exact installed MIUI build and boot/vendor partition sizes
+remain unverified.
+
+The workflow therefore sets the reference boot size explicitly and runs both
+`avbtool verify_image` (embedded VBMeta and boot hash descriptor) and a
+structural check for the 128 MiB image and its `AVBf` footer. These are build
+checks, not a hardware-boot result or a claim that every device must use this
+layout. The separate `systempart`/dynamic-partitions
+question still requires device preflight: LineageOS 23.2 describes retrofit
+dynamic partitions, whereas the selected installation route is Global MIUI
+Android 11. No universal `fastboot flash system` sequence is asserted without
+that check.
+
+Source links:
+
+- https://github.com/ArrowOS-Devices/android_device_xiaomi_davinci/blob/arrow-11.0/BoardConfig.mk
+- https://github.com/ArianK16a/android_device_xiaomi_davinci/blob/lineage-18.1/BoardConfig.mk
 
 ## 3. Droidian route
 
