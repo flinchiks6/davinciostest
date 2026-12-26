@@ -52,7 +52,7 @@ jobs:
           # The pinned make-bootimage.sh adds an AVB hash footer only when this
           # variable is set; otherwise it emits an unpadded, footer-less image.
           sed -i '/^deviceinfo_bootimg_partition_size=/d' deviceinfo
-          printf '\n# davinci boot partition: 128 MiB (LOS/Android 11 BoardConfig).\ndeviceinfo_bootimg_partition_size="134217728"\n' >> deviceinfo
+          printf '\n# davinci boot partition: 128 MiB (Android 11 device trees).\ndeviceinfo_bootimg_partition_size="134217728"\n' >> deviceinfo
           grep -E '^deviceinfo_(system_partition_size|bootimg_partition_size)=' deviceinfo
 
       - name: Free disk space

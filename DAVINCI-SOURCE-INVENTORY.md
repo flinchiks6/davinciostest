@@ -148,9 +148,10 @@ remain unverified.
 
 The workflow therefore sets the reference boot size explicitly and runs both
 `avbtool verify_image` (embedded VBMeta and boot hash descriptor) and a
-structural check for the 128 MiB image and its `AVBf` footer. These are build
-checks, not a hardware-boot result or a claim that every device must use this
-layout. The separate `systempart`/dynamic-partitions
+structural check for the 128 MiB image and its `AVBf` footer. `verify_image`
+checks the internal hash, not OEM-signature trust or bootloader acceptance.
+These are build checks, not a hardware-boot result or a claim that every device
+must use this layout. The separate `systempart`/dynamic-partitions
 question still requires device preflight: LineageOS 23.2 describes retrofit
 dynamic partitions, whereas the selected installation route is Global MIUI
 Android 11. No universal `fastboot flash system` sequence is asserted without
@@ -226,7 +227,27 @@ The previously inspected firmware page listed MD5 `9ce20c36aaef598af2c24c205ac72
 | Ubuntu Touch | `intycat/ut-davinci/.github/workflows/build.yml` | `workflow_dispatch` with optional `full`; `v*` tags | `ut-davinci-images`; default `boot.img`, `dtbo.img`, `vbmeta.img`; `full` adds `system.img` | `ubuntu-22.04`, 360-minute job timeout; clones GitLab build tools and downloads UBports rootfs/GSI/keyrings; no USB access |
 | Droidian | `intycat/droidian-davinci/.github/workflows/build.yml` | `workflow_dispatch` with `droidian_version` (default `101`); `v*` tags | `kernel-debs`, `adaptation-debs` (7-day retention), `droidian-image` (14-day retention) | `ubuntu-24.04`; privileged Docker containers, qemu-user binfmt, loop devices and LVM; no USB access |
 
-Both workflows use `actions/checkout@v4` and `actions/upload-artifact@v4`. No workflow was run during this inventory.
+### Follow-up CI result (2026-12-26)
+
+- Run [`51951644651`](https://github.com/flinchiks6/davinciostest/actions/runs/51951644651)
+  on commit `adb8caa7f89ac69037c49d71cdf1294207c0fac6` completed successfully
+  with `full=false` (boot-only).
+- The `Verify davinci boot partition geometry` step ran both
+  `avbtool verify_image --image out/boot.img` and
+  `scripts/verify-davinci-boot.py out/boot.img`; both passed. The separate
+  `Verify image headers and layout` step also passed. The full system-image
+  steps were skipped as requested by `full=false`.
+- Artifact `ut-davinci-boot` has ID `17914317981` and ZIP size `20,737,507`
+  bytes. It contains `boot.img`, `dtbo.img`, and `vbmeta.img`.
+- `gh run download` and a separate `wget` attempt both failed while following
+  the GitHub artifact redirect to Azure with `EOF`/network errors. Therefore no
+  local copy of the new `boot.img` was available for an independent header,
+  cmdline, initramfs, DTBO, or partition-layout inspection. The successful CI
+  checks are build-time structural verification, not hardware boot proof.
+- The earlier full run `51875886932` succeeded before the boot-geometry fix;
+  its artifacts must not be presented as the corrected images.
+
+Both workflows use `actions/checkout@v4` and `actions/upload-artifact@v4`. No workflow was run during the original read-only inventory.
 
 For a build-only first attempt, the Ubuntu Touch workflow has the lighter default artifact path (kernel/boot/DTBO/vbmeta), while the Droidian workflow produces a complete fastboot zip and includes an image verifier but has heavier Docker, qemu, loop-device, and LVM requirements. This is a build-complexity comparison only, not a hardware-readiness judgment.
 
@@ -234,7 +255,9 @@ GitHub Actions is suitable for building, checking, and generating artifacts. Unl
 
 ## 5. Unresolved items and cautions
 
-- **Implementation status:** UBports / Ubuntu Touch is selected, but no UBports build or hardware validation has been performed in this task.
+- **Implementation status:** UBports / Ubuntu Touch is selected. The follow-up
+  boot-only CI build passed its structural/AVB checks; no flashing or hardware
+  validation was performed by the agent.
 - **No fresh device verification:** this task did not inspect the phone, its current vendor, its exact model variant, or its ARB state.
 - **ARB:** do not rely on claims that `davinci` has no anti-rollback protection. Compare the exact ROM's ARB index with the device index before any downgrade or flashing operation.
 - **Vendor consistency:** the LineageOS blob list names a China MIUI default plus a Global-pinned DRM blob. Do not mix China, Global, Axion/LineageOS 24, or Android 16 vendor files with the Halium 11/API 30 route without a compatibility review.
