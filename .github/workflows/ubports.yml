@@ -122,6 +122,8 @@ jobs:
             rm -rf workdir kernel-src
             df -h /
             ./build/prepare-fake-ota.sh out/device_davinci.tar.xz ota
+            df -h /
+            df -i /
             ./build/system-image-from-ota.sh ota/ubuntu_command out
             test -s out/system.img
             ls -lh out/
