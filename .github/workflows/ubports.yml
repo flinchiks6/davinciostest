@@ -55,6 +55,16 @@ jobs:
           printf '\n# davinci boot partition: 128 MiB (Android 11 device trees).\ndeviceinfo_bootimg_partition_size="134217728"\n' >> deviceinfo
           grep -E '^deviceinfo_(system_partition_size|bootimg_partition_size)=' deviceinfo
 
+      - name: Apply davinci hardware fixes
+        working-directory: port
+        run: |
+          # The patch is against the pinned scaffold above. Keep the existing
+          # display/vndservicemanager override and add only the Wi-Fi/camera
+          # files and their generated udev rules.
+          git apply --check ../patches/davinci-hardware-fixes.patch
+          git apply ../patches/davinci-hardware-fixes.patch
+          python3 ../scripts/verify-davinci-overlays.py source .
+
       - name: Free disk space
         run: |
           sudo rm -rf \
@@ -179,6 +189,11 @@ jobs:
             echo "::error title=full UBports build failed (rc=$rc)::${msg}"
             exit "$rc"
           fi
+
+      - name: Verify davinci overlay packaging
+        if: ${{ github.event_name == 'pull_request' || inputs.full }}
+        working-directory: port
+        run: python3 ../scripts/verify-davinci-overlays.py archive out/device_davinci.tar.xz
 
       - name: Preserve the full-build log on failure
         if: failure()

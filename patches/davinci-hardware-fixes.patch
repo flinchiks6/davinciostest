@@ -1,0 +1,169 @@
+diff --git a/overlay/README.md b/overlay/README.md
+index 133f8a2a9e4ac3540e41602336e303010c36fdce..f49aa28a2b518b483c0c30e6bd01d625cada0052 100644
+--- a/overlay/README.md
++++ b/overlay/README.md
+@@ -39,6 +39,8 @@ bind-mount'ить. В `etc/ofono` маркер нужен по той же пр
+ | `usr/lib/udev/rules.d/70-android.rules` | права на device nodes, сгенерированы скриптом |
+ | `android/vendor/bin/time_daemon` | заглушка: Android-демон сбивает время, UT ведёт RTC сам |
+ | `android/vendor/etc/init/vndservicemanager.rc` | `vndservicemanager` через `/system/bin/servicemanager` (иначе vendor binder мёртв при `selinux=0`) |
++| `android/vendor/etc/init/init.davinci.rc` | стоковый Global MIUI `init.davinci.rc` с правами camera-узлов и отложенным запуском `vendor.motor` после `sys.boot_completed` |
++| `usr/libexec/lxc-android-config/device-hacks` | ограниченное ожидание `vendor.wifi_hal_legacy` и `/dev/wlan`, затем запись `ON` для активации Wi‑Fi |
+ 
+ ## udev-правила
+ 
+diff --git a/overlay/system/android/vendor/etc/init/init.davinci.rc b/overlay/system/android/vendor/etc/init/init.davinci.rc
+new file mode 100644
+index 0000000000000000000000000000000000000000..10656079723a5bf0b4a1c6922cc04e94ac1e3804
+--- /dev/null
++++ b/overlay/system/android/vendor/etc/init/init.davinci.rc
+@@ -0,0 +1,69 @@
++# Copyright (c) 2016, 2018, The Linux Foundation. All rights reserved.
++#
++# Redistribution and use in source and binary forms, with or without
++# modification, are permitted provided that the following conditions are met:
++#     * Redistributions of source code must retain the above copyright
++#       notice, this list of conditions and the following disclaimer.
++#     * Redistributions in binary form must reproduce the above copyright
++#       notice, this list of conditions and the following disclaimer in the
++#       documentation and/or other materials provided with the distribution.
++#     * Neither the name of The Linux Foundation nor
++#       the names of its contributors may be used to endorse or promote
++#       products derived from this software without specific prior written
++#       permission.
++#
++# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
++# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
++# IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
++# NON-INFRINGEMENT ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR
++# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
++# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
++# PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
++# OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
++# WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
++# OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
++# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++#
++
++# this will make sure you have /data ready and then you try to create the dir.
++on init
++    chown system camera /dev/drv8846_dev
++    chown system camera /dev/akm09970
++    chmod 0660 /dev/drv8846_dev
++    chmod 0660 /dev/akm09970
++
++on boot
++    write /dev/cpuset/top-app/cpus 0-7
++    write /dev/cpuset/top-app/boost/cpus 4-7
++    write /dev/cpuset/foreground/cpus 0-6
++    write /dev/cpuset/foreground/boost/cpus 0-6
++    write /dev/cpuset/background/cpus 0-1
++    write /dev/cpuset/system-background/cpus 0-3
++
++    #Set the default voltage to 5v
++    setprop persist.vendor.cp.taper_term_mv 6500
++
++    setprop persist.vendor.qg_cold_temp -150
++    setprop persist.vendor.qg_coff_gain 1
++    setprop persist.vendor.qg_cld_coff_gain 1.5
++
++# Global MIUI 12.1.4.0.RFJMIXM starts this HAL with class hal. Delay it in
++# this experimental Halium port until Android reports a completed boot.
++service vendor.motor /vendor/bin/hw/vendor.xiaomi.hardware.motor@1.0-service
++    class hal
++    user system
++    group system
++    disabled
++
++on property:sys.boot_completed=1
++    start vendor.motor
++
++on boot
++    chown system system /sys/class/leds/green/step_ms
++    chown system system /sys/class/leds/green/pause_lo_count
++    chown system system /sys/class/leds/green/lut_pattern
++    chown system system /sys/class/leds/green/lo_idx
++    chown system system /sys/class/leds/blue/step_ms
++    chown system system /sys/class/leds/blue/pause_lo_count
++    chown system system /sys/class/leds/blue/lut_pattern
++    chown system system /sys/class/leds/blue/lo_idx
+diff --git a/overlay/system/usr/lib/udev/rules.d/70-android.rules b/overlay/system/usr/lib/udev/rules.d/70-android.rules
+index a61f5de842f4b68f4837db9df7a9b02fe648b183..c0bd3f16ba97a68d6554f7f1bfd677f1ab9bd795 100644
+--- a/overlay/system/usr/lib/udev/rules.d/70-android.rules
++++ b/overlay/system/usr/lib/udev/rules.d/70-android.rules
+@@ -252,3 +252,7 @@ ACTION=="add", KERNEL=="msm_npu", OWNER="system", GROUP="1000", MODE="0644"
+ SUBSYSTEM=="drm", KERNEL=="card*", OWNER="root", GROUP="1003", MODE="0666"
+ SUBSYSTEM=="drm", KERNEL=="renderD*", OWNER="root", GROUP="1003", MODE="0666"
+ SUBSYSTEM=="graphics", KERNEL=="fb[0-9]*", OWNER="root", GROUP="1003", MODE="0660"
++
++# Popup camera motor and hall sensor (Global MIUI init.davinci.rc).
++ACTION=="add", KERNEL=="drv8846_dev", OWNER="system", GROUP="1006", MODE="0660"
++ACTION=="add", KERNEL=="akm09970", OWNER="system", GROUP="1006", MODE="0660"
+diff --git a/overlay/system/usr/libexec/lxc-android-config/device-hacks b/overlay/system/usr/libexec/lxc-android-config/device-hacks
+new file mode 100755
+index 0000000000000000000000000000000000000000..c1c5edb8860f8a165d2f2d872908e217d44c22ea
+--- /dev/null
++++ b/overlay/system/usr/libexec/lxc-android-config/device-hacks
+@@ -0,0 +1,41 @@
++#!/bin/sh
++# davinci-specific setup after the Android container has started.
++#
++# Global MIUI names the Wi-Fi HAL vendor.wifi_hal_legacy. In the Halium
++# container its activation can leave the qcacld control node without an
++# interface; writing ON to /dev/wlan is the activation step used by the
++# Qualcomm userspace driver. Keep every wait bounded so a missing HAL or
++# firmware cannot hold Ubuntu Touch boot forever.
++
++# Wait for the property service before querying the HAL. This is only a
++# readiness check; getprop is also allowed to report an empty value.
++n=0
++while [ ! -e /dev/socket/property_service ] && [ "$n" -lt 150 ]; do
++    sleep 0.2
++    n=$((n + 1))
++done
++
++n=0
++while [ "$(getprop init.svc.vendor.wifi_hal_legacy 2>/dev/null)" != "running" ] &&
++      [ "$n" -lt 150 ]; do
++    sleep 0.2
++    n=$((n + 1))
++done
++
++n=0
++while [ ! -e /dev/wlan ] && [ "$n" -lt 150 ]; do
++    sleep 0.2
++    n=$((n + 1))
++done
++
++if [ ! -e /dev/wlan ]; then
++    echo "davinci: /dev/wlan did not appear; Wi-Fi activation skipped" >&2
++    exit 0
++fi
++
++if ! printf 'ON\n' > /dev/wlan; then
++    echo "davinci: could not write ON to /dev/wlan" >&2
++fi
++
++# This hook must not make the Android container or UT boot fail.
++exit 0
+diff --git a/scripts/gen-udev-rules.py b/scripts/gen-udev-rules.py
+index 53013e7b0874affaee597b2f3ead55fa4547160d..da76ac1c68bb746d520829f0cb7d90ac94ecef8a 100755
+--- a/scripts/gen-udev-rules.py
++++ b/scripts/gen-udev-rules.py
+@@ -176,6 +176,17 @@ def main():
+             'SUBSYSTEM=="drm", KERNEL=="renderD*", OWNER="root", GROUP="1003", MODE="0666"\n'
+             'SUBSYSTEM=="graphics", KERNEL=="fb[0-9]*", OWNER="root", GROUP="1003", MODE="0660"\n'
+         )
++        if args.device == "davinci":
++            # These permissions are declared by Global MIUI 12.1.4.0.RFJMIXM
++            # init.davinci.rc, rather than by vendor/ueventd.rc. Keep them in
++            # the generated file so host udev and the container see the same
++            # node access.
++            out.write(
++                "\n"
++                "# Popup camera motor and hall sensor (Global MIUI init.davinci.rc).\n"
++                'ACTION=="add", KERNEL=="drv8846_dev", OWNER="system", GROUP="1006", MODE="0660"\n'
++                'ACTION=="add", KERNEL=="akm09970", OWNER="system", GROUP="1006", MODE="0660"\n'
++            )
+ 
+     print(f"wrote {args.out}: {len(rules)} node rules, "
+           f"{stats['slashy']} dropped (path), {stats['unparsed']} unparsed")

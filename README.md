@@ -30,6 +30,37 @@
 - отдельные образы `boot.img`, `dtbo.img`, `vbmeta.img` и `system.img`;
 - автоматическая проверка headers и layout после сборки.
 
+## Hardware-fix patch (experimental)
+
+CI применяет [`patches/davinci-hardware-fixes.patch`](patches/davinci-hardware-fixes.patch)
+к pinned scaffold `849f3f9d8b3afa64ab2aece128cfa401a4c28066`. Патч **не содержит
+MIUI vendor blobs и не заменяет раздел `/vendor`**. Для него нужен совместимый
+установленный Global MIUI Android 11 vendor; рассмотрена версия
+`V12.1.4.0.RFJMIXM` (dump commit `bd5ec1b1d80663fca0a0233f4f55173193d938f5`).
+Не смешивайте China, Global и Android 16 vendor-файлы.
+
+Патч сохраняет существующий override
+`android/vendor/etc/init/vndservicemanager.rc` и добавляет:
+
+- полную копию Global `init.davinci.rc`: права `drv8846_dev` и `akm09970`, а
+  `vendor.motor` отключён во время раннего `class_start hal` и запускается по
+  `sys.boot_completed=1`;
+- сгенерированные host udev-правила для `/dev/wlan`, `drv8846_dev` и `akm09970`;
+- `device-hacks` с ограниченными ожиданиями property service,
+  `vendor.wifi_hal_legacy` и `/dev/wlan`, после чего записывает `ON` в
+  `/dev/wlan`.
+
+Сопоставление overlay проверено по helper UBports `mount-halium-overlay` для
+`24.04-2.x`: при `deviceinfo_use_overlaystore=true` файлы из
+`overlay/system/` попадают в `/opt/halium-overlay/`, а путь
+`android/vendor/...` соответствует `/android/vendor/...` до запуска LXC.
+Широкий `.halium-overlay-dir` для `/usr/libexec` не нужен: stock-файл
+`device-hacks` уже существует, поэтому bind-mount заменяет только его.
+
+Это экспериментальные изменения, а не подтверждённое исправление. CI проверяет
+их структуру и пути в device tarball; загрузка, Wi‑Fi и pop-up camera ещё не
+проверены на телефоне.
+
 ## Статус и артефакты
 
 Подтверждённая full-сборка:
@@ -167,8 +198,10 @@ descriptor. Локальный Python-checker не выполняет крипт
 Рекомендуемый путь — GitHub Actions: откройте
 [workflow `ubports.yml`](.github/workflows/ubports.yml), запустите
 **UBports Android 11 (davinci)** с `full = true` и скачайте готовые артефакты.
-Workflow сам получает pinned scaffold и build-tools, собирает kernel/boot/DTBO,
-создаёт `system.img` и запускает проверку образов.
+Workflow сам получает pinned scaffold и build-tools, применяет hardware-fix
+patch, собирает kernel/boot/DTBO, создаёт `system.img` и запускает проверки
+исходных overlay, device tarball и образов. Старые артефакты выше собраны до
+этого patch и не доказывают работоспособность новых Wi‑Fi/camera изменений.
 
 Для локальной сборки нужны Ubuntu 22.04, зависимости из workflow, достаточно
 места на диске и возможность работать с loop devices через `sudo`.

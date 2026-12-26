@@ -162,6 +162,44 @@ Source links:
 - https://github.com/ArrowOS-Devices/android_device_xiaomi_davinci/blob/arrow-11.0/BoardConfig.mk
 - https://github.com/ArianK16a/android_device_xiaomi_davinci/blob/lineage-18.1/BoardConfig.mk
 
+## 2.1 Hardware-fix overlay follow-up (2026-12-26)
+
+The experimental patch is `patches/davinci-hardware-fixes.patch`, applied to
+`intycat/ut-davinci@849f3f9d8b3afa64ab2aece128cfa401a4c28066` by the Ubuntu
+Touch workflow. It preserves the scaffold's
+`overlay/system/android/vendor/etc/init/vndservicemanager.rc` byte-for-byte.
+
+The Global source inspected for the camera/init and udev changes is
+`Joker-V2/xiaomi_davinci_dump`, branch
+`davinci-user-11-RKQ1.200826.002-V12.1.4.0.RFJMIXM-release-keys`, commit
+`bd5ec1b1d80663fca0a0233f4f55173193d938f5`. Its metadata identifies
+`Xiaomi/davinci/davinci:11/RKQ1.200826.002/V12.1.4.0.RFJMIXM:user/release-keys`
+and `is_ab: false`; that metadata does not establish the phone's actual A/B or
+partition layout.
+
+The patch replaces `vendor/etc/init/init.davinci.rc` at the same path rather
+than adding a duplicate `vendor.motor` service. Android 11 init loads the files
+in `/{system,vendor,odm,product}/etc/init/`; the Global file retains its stock
+cpuset, voltage and LED settings, while `vendor.motor` gets `disabled` and a
+`sys.boot_completed=1` start action. The generated udev file contains the
+Global `wlan` rule and the init-derived `drv8846_dev`/`akm09970` camera-node
+rules. The `device-hacks` hook waits for `vendor.wifi_hal_legacy` and `/dev/wlan`
+with bounded loops before writing `ON`.
+
+The actual UBports `mount-halium-overlay` helper at
+`a55711b5178e1d134980ddb4301279ce4f6eadbb` (also present on
+`ubports/24.04-2.x`) selects `/opt/halium-overlay/` when overlaystore is
+enabled. It maps a relative `android/vendor/...` path to host
+`/android/vendor/...` before LXC starts; it is not a mapping to a fictional
+host `/vendor` path. No `.halium-overlay-dir` is needed for the existing
+`device-hacks` target or for replacing same-named init files.
+
+`scripts/verify-davinci-overlays.py` checks the source overlay and, in
+`archive` mode, the required `system/opt/halium-overlay/...` members of
+`device_davinci.tar.xz`. These are structural checks only. No image has yet
+been built from this patch and no flash, Wi-Fi, camera, or other hardware test
+has been performed.
+
 ## 3. Droidian route
 
 ### Device scaffold
