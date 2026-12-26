@@ -34,6 +34,20 @@ jobs:
           ref: 849f3f9d8b3afa64ab2aece128cfa401a4c28066
           path: port
 
+      - name: Pin UBports build tools and system partition size
+        working-directory: port
+        run: |
+          # The scaffold clones the default branch itself; pin the inspected
+          # revision so a later upstream change cannot alter this build.
+          git clone https://gitlab.com/ubports/porting/community-ports/halium-generic-adaptation-build-tools.git build
+          git -C build checkout --detach 585716f65a0fd5dc46efe7a552e4b5213fdbfb0d
+          # ArrowOS Android 11 davinci BoardConfig.mk specifies
+          # BOARD_SYSTEMIMAGE_PARTITION_SIZE=3758096384 bytes (3584 MiB).
+          # The scaffold's smaller 3072M value is too small for the 24.04-2.x
+          # rootfs plus the generic Halium image.
+          sed -i 's/^deviceinfo_system_partition_size=.*/deviceinfo_system_partition_size="3584M"/' deviceinfo
+          grep '^deviceinfo_system_partition_size=' deviceinfo
+
       - name: Free disk space
         run: |
           sudo rm -rf \
@@ -53,7 +67,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential ca-certificates cpio curl fakeroot flex git \
             kmod libelf-dev libssl-dev libtinfo5 lz4 pahole libbpf-dev \
-            python2 python3 sudo unzip wget xz-utils zstd img2simg
+            python2 python3 sudo unzip wget xz-utils zstd img2simg e2fsprogs
           sudo ln -sf python2 /usr/bin/python
           python --version
           img2simg 2>&1 | head -1 || true
@@ -68,7 +82,13 @@ jobs:
           UT_KERNEL_SOURCE: file://${{ github.workspace }}/port/kernel-src
         run: |
           set +e
-          ./build.sh -k 2>&1 | tee /tmp/ubports-build.log
+          # A full build also creates the device tarball and boot images. Do
+          # not compile the kernel a second time in the following full step.
+          args=(-k)
+          if [ "${{ github.event_name == 'pull_request' || inputs.full }}" = "true" ]; then
+            args=()
+          fi
+          ./build.sh "${args[@]}" 2>&1 | tee /tmp/ubports-build.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
             echo "UBports boot build failed with rc=$rc" >&2
@@ -106,13 +126,11 @@ jobs:
       - name: Build the full Ubuntu Touch system image
         if: ${{ github.event_name == 'pull_request' || inputs.full }}
         working-directory: port
-        env:
-          UT_KERNEL_SOURCE: file://${{ github.workspace }}/port/kernel-src
         run: |
           set +e
           (
             set -ex
-            ./build.sh
+            # The preceding step already ran the full build for this trigger.
             test -s out/device_davinci.tar.xz
             python3 workdir/downloads/avb/avbtool make_vbmeta_image \
               --flags 3 --padding_size 4096 --output out/vbmeta.img
