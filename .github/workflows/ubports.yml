@@ -122,9 +122,10 @@ jobs:
             rm -rf workdir kernel-src
             df -h /
             ./build/prepare-fake-ota.sh out/device_davinci.tar.xz ota
-            df -h /
-            df -i /
-            ./build/system-image-from-ota.sh ota/ubuntu_command out
+            df -h / /tmp
+            df -i / /tmp
+            ulimit -a
+            bash -x ./build/system-image-from-ota.sh ota/ubuntu_command out
             test -s out/system.img
             ls -lh out/
           ) 2>&1 | tee /tmp/ubports-full.log
@@ -133,11 +134,13 @@ jobs:
             {
               echo "## full UBports build failed (rc=$rc)"
               echo '```'
-              tr '\r' '\n' < /tmp/ubports-full.log | tr -d '\b' | tail -n 100
+              tr '\r' '\n' < /tmp/ubports-full.log | tr -d '\b' \
+                | grep -v -E '^[0-9]+K \.' | tail -n 100
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
             msg=$(tr '\r' '\n' < /tmp/ubports-full.log \
-              | tr -d '\b' | tail -n 80 \
+              | tr -d '\b' \
+              | grep -v -E '^[0-9]+K \.' | tail -n 20 | cut -c1-180 \
               | sed -e 's/%/%25/g' \
               | awk '{printf "%s%%0A", $0}')
             echo "::error title=full UBports build failed (rc=$rc)::${msg}"
