@@ -50,15 +50,15 @@ def _check_contents(errors: list[str], read) -> None:
 
     _require(
         errors,
-        "service vndservicemanager /system/bin/servicemanager /dev/vndbinder"
-        in display,
-        "display/vndservicemanager override was lost",
+        "service vndservicemanager /vendor/bin/vndservicemanager /dev/vndbinder\n"
+        "    setenv LD_PRELOAD libselinux_stubs.so\n" in display,
+        "vendor vndservicemanager with libselinux_stubs.so preload is missing",
     )
     _require(
         errors,
-        not re.search(r"(?m)^service vndservicemanager /vendor/bin/vndservicemanager",
+        not re.search(r"(?m)^service vndservicemanager /system/bin/servicemanager",
                       display),
-        "display override still starts the vendor service manager",
+        "display override still uses /system/bin/servicemanager",
     )
 
     _require(
@@ -104,7 +104,7 @@ def _check_contents(errors: list[str], read) -> None:
         'printf \'ON\\n\' > /dev/wlan',
         '[ "$n" -lt 150 ]',
     ):
-        _require(errors, token in hacks, f"Wi-Fi hook is missing: {token}")
+        _require(errors, token in hacks, f"device-hacks requirement is missing: {token}")
     _require(errors, "systemctl" not in hacks,
              "Wi-Fi hook must not depend on a host systemd Wi-Fi unit")
 

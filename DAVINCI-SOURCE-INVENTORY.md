@@ -166,8 +166,11 @@ Source links:
 
 The experimental patch is `patches/davinci-hardware-fixes.patch`, applied to
 `intycat/ut-davinci@849f3f9d8b3afa64ab2aece128cfa401a4c28066` by the Ubuntu
-Touch workflow. It preserves the scaffold's
-`overlay/system/android/vendor/etc/init/vndservicemanager.rc` byte-for-byte.
+Touch workflow. Its display override uses
+`service vndservicemanager /vendor/bin/vndservicemanager /dev/vndbinder` with
+`setenv LD_PRELOAD libselinux_stubs.so`, matching the user's working runtime
+configuration rather than preserving the scaffold's `/system/bin/servicemanager`
+override.
 
 The Global source inspected for the camera/init and udev changes is
 `Joker-V2/xiaomi_davinci_dump`, branch
@@ -184,7 +187,10 @@ cpuset, voltage and LED settings, while `vendor.motor` gets `disabled` and a
 `sys.boot_completed=1` start action. The generated udev file contains the
 Global `wlan` rule and the init-derived `drv8846_dev`/`akm09970` camera-node
 rules. The `device-hacks` hook waits for `vendor.wifi_hal_legacy` and `/dev/wlan`
-with bounded loops before writing `ON`.
+with bounded loops before writing `ON`. The motor delay follows the davinci
+custom-ROM commit `fb0385f362550dea8c2378912b8c5b8da6f1696f` ("Start motor hal
+service only on boot completed"); it is an analogue, not runtime proof that
+motor registration or camera hardware works.
 
 The actual UBports `mount-halium-overlay` helper at
 `a55711b5178e1d134980ddb4301279ce4f6eadbb` (also present on

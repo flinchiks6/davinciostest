@@ -39,8 +39,9 @@ MIUI vendor blobs и не заменяет раздел `/vendor`**. Для не
 `V12.1.4.0.RFJMIXM` (dump commit `bd5ec1b1d80663fca0a0233f4f55173193d938f5`).
 Не смешивайте China, Global и Android 16 vendor-файлы.
 
-Патч сохраняет существующий override
-`android/vendor/etc/init/vndservicemanager.rc` и добавляет:
+Патч сохраняет рабочую конфигурацию экрана
+`service vndservicemanager /vendor/bin/vndservicemanager /dev/vndbinder` с
+`setenv LD_PRELOAD libselinux_stubs.so` и добавляет:
 
 - полную копию Global `init.davinci.rc`: права `drv8846_dev` и `akm09970`, а
   `vendor.motor` отключён во время раннего `class_start hal` и запускается по

@@ -1,11 +1,13 @@
 diff --git a/overlay/README.md b/overlay/README.md
-index 133f8a2a9e4ac3540e41602336e303010c36fdce..f49aa28a2b518b483c0c30e6bd01d625cada0052 100644
+index 133f8a2a9e4ac3540e41602336e303010c36fdce..ef9684566936444bfd32c7c94132045a54170b2b 100644
 --- a/overlay/README.md
 +++ b/overlay/README.md
-@@ -39,6 +39,8 @@ bind-mount'ить. В `etc/ofono` маркер нужен по той же пр
+@@ -38,7 +38,9 @@ bind-mount'ить. В `etc/ofono` маркер нужен по той же пр
+ | `usr/lib/systemd/system/usb-moded.service.d/00-davinci-unbind-udc.conf` | отвязать configfs-гаджет от UDC до `ubports-usb-moded-configurator` |
  | `usr/lib/udev/rules.d/70-android.rules` | права на device nodes, сгенерированы скриптом |
  | `android/vendor/bin/time_daemon` | заглушка: Android-демон сбивает время, UT ведёт RTC сам |
- | `android/vendor/etc/init/vndservicemanager.rc` | `vndservicemanager` через `/system/bin/servicemanager` (иначе vendor binder мёртв при `selinux=0`) |
+-| `android/vendor/etc/init/vndservicemanager.rc` | `vndservicemanager` через `/system/bin/servicemanager` (иначе vendor binder мёртв при `selinux=0`) |
++| `android/vendor/etc/init/vndservicemanager.rc` | vendor `vndservicemanager` с `LD_PRELOAD libselinux_stubs.so` (рабочий вариант для экрана при `selinux=0`) |
 +| `android/vendor/etc/init/init.davinci.rc` | стоковый Global MIUI `init.davinci.rc` с правами camera-узлов и отложенным запуском `vendor.motor` после `sys.boot_completed` |
 +| `usr/libexec/lxc-android-config/device-hacks` | ограниченное ожидание `vendor.wifi_hal_legacy` и `/dev/wlan`, затем запись `ON` для активации Wi‑Fi |
  
@@ -13,10 +15,10 @@ index 133f8a2a9e4ac3540e41602336e303010c36fdce..f49aa28a2b518b483c0c30e6bd01d625
  
 diff --git a/overlay/system/android/vendor/etc/init/init.davinci.rc b/overlay/system/android/vendor/etc/init/init.davinci.rc
 new file mode 100644
-index 0000000000000000000000000000000000000000..10656079723a5bf0b4a1c6922cc04e94ac1e3804
+index 0000000000000000000000000000000000000000..c11c7c761a72bcee11f4de85ad06f9e542b20e5b
 --- /dev/null
 +++ b/overlay/system/android/vendor/etc/init/init.davinci.rc
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,70 @@
 +# Copyright (c) 2016, 2018, The Linux Foundation. All rights reserved.
 +#
 +# Redistribution and use in source and binary forms, with or without
@@ -66,8 +68,9 @@ index 0000000000000000000000000000000000000000..10656079723a5bf0b4a1c6922cc04e94
 +    setprop persist.vendor.qg_coff_gain 1
 +    setprop persist.vendor.qg_cld_coff_gain 1.5
 +
-+# Global MIUI 12.1.4.0.RFJMIXM starts this HAL with class hal. Delay it in
-+# this experimental Halium port until Android reports a completed boot.
++# Global MIUI 12.1.4.0.RFJMIXM starts this HAL with class hal. Keep the
++# pop-up motor inactive during early HAL startup and start it only after
++# Android boot completion, following davinci custom-ROM commit fb0385f.
 +service vendor.motor /vendor/bin/hw/vendor.xiaomi.hardware.motor@1.0-service
 +    class hal
 +    user system
@@ -86,6 +89,31 @@ index 0000000000000000000000000000000000000000..10656079723a5bf0b4a1c6922cc04e94
 +    chown system system /sys/class/leds/blue/pause_lo_count
 +    chown system system /sys/class/leds/blue/lut_pattern
 +    chown system system /sys/class/leds/blue/lo_idx
+diff --git a/overlay/system/android/vendor/etc/init/vndservicemanager.rc b/overlay/system/android/vendor/etc/init/vndservicemanager.rc
+index 0e1b6d9f5745b6c3a7deb5bd9fed27db6ad1741e..c9e2d3efc3888fbc38cf734a25cf96d653ad4c82 100644
+--- a/overlay/system/android/vendor/etc/init/vndservicemanager.rc
++++ b/overlay/system/android/vendor/etc/init/vndservicemanager.rc
+@@ -1,13 +1,11 @@
+-# Point vndservicemanager at /system/bin/servicemanager.
++# Keep the vendor service manager and preload the SELinux stub library.
+ #
+-# The stock /vendor/bin/vndservicemanager CHECK-fails when there is no
+-# selinuxfs. This port boots with selinux=0 (AppArmor is the only LSM), so the
+-# vendor binary never serves /dev/vndbinder and every vendor binder service
+-# (graphics composer, sensors, ...) is unreachable.
+-#
+-# Additive relative to the vendor image: this file replaces the identical
+-# service definition from /vendor/etc/init/, same approach as laurel_sprout.
+-service vndservicemanager /system/bin/servicemanager /dev/vndbinder
++# The stock /vendor/bin/vndservicemanager links libselinux.so and CHECK-fails
++# when selinuxfs is absent. This port boots with selinux=0 (AppArmor is the
++# only LSM), so preload libselinux_stubs.so instead of replacing the vendor
++# service manager with /system/bin/servicemanager.
++service vndservicemanager /vendor/bin/vndservicemanager /dev/vndbinder
++    setenv LD_PRELOAD libselinux_stubs.so
+     class core
+     user system
+     group system readproc
 diff --git a/overlay/system/usr/lib/udev/rules.d/70-android.rules b/overlay/system/usr/lib/udev/rules.d/70-android.rules
 index a61f5de842f4b68f4837db9df7a9b02fe648b183..c0bd3f16ba97a68d6554f7f1bfd677f1ab9bd795 100644
 --- a/overlay/system/usr/lib/udev/rules.d/70-android.rules
