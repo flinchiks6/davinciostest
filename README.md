@@ -58,23 +58,26 @@ MIUI vendor blobs и не заменяет раздел `/vendor`**. Для не
 `device-hacks` уже существует, поэтому bind-mount заменяет только его.
 
 Это экспериментальные изменения, а не подтверждённое исправление. CI проверяет
-их структуру и пути в device tarball; загрузка, Wi‑Fi и pop-up camera ещё не
-проверены на телефоне.
+их структуру и пути в device tarball и финальном rootfs; загрузка, Wi‑Fi и
+pop-up camera ещё не проверены на телефоне.
 
 ## Статус и артефакты
 
-Подтверждённая full-сборка:
-[`51954112627`](https://github.com/flinchiks6/davinciostest/actions/runs/51954112627)
-— успешно на commit `5f0de84`. Шаг `Verify davinci boot partition geometry`
-включил `avbtool verify_image` и Python structural check; `system.img` собран
-и загружен, общий `Verify image headers and layout` также прошёл. Это проверка
-структуры образов в CI, а не подтверждение загрузки на телефоне.
+Новейший experimental full-сборка с hardware-fix patch:
+[`52017991191`](https://github.com/flinchiks6/davinciostest/actions/runs/52017991191)
+— успешно на commit `2f5aebb`. Прошли применение patch, проверки source,
+device tarball и финального raw rootfs, AVB/header/layout проверки и сборка
+`system.img`. Это структурные проверки в CI, а не подтверждение загрузки,
+Wi‑Fi или pop-up camera на телефоне.
 
 | Артефакт Actions | ID / размер ZIP | Файлы |
 | --- | --- | --- |
-| `ut-davinci-boot` | `17915297338` / `20 737 775` байт | `boot.img`, `dtbo.img`, `vbmeta.img` |
-| `ut-davinci-system` | `17915159973` / `1 180 240 972` байта | `system.img` |
+| `ut-davinci-boot` | `17940011238` / `20 737 877` байта | `boot.img`, `dtbo.img`, `vbmeta.img` |
+| `ut-davinci-system` | `17940695172` / `1 180 124 735` байта | `system.img` |
 
+Предыдущая full-сборка без этого patch — run
+[`51954112627`](https://github.com/flinchiks6/davinciostest/actions/runs/51954112627)
+на commit `5f0de84`; её артефакты не включают новые Wi‑Fi/camera изменения.
 Предыдущий boot-only run [`51951644651`](https://github.com/flinchiks6/davinciostest/actions/runs/51951644651)
 также прошёл проверки, но там был `full=false` и `system.img` не собирался.
 
@@ -84,7 +87,7 @@ MIUI vendor blobs и не заменяет раздел `/vendor`**. Для не
 > ожидаемый Android 11 davinci device trees.
 
 Артефакты хранятся в Actions 14 дней. Для полного набора скачайте оба ZIP
-из run `51954112627` на странице [Actions](https://github.com/flinchiks6/davinciostest/actions/workflows/ubports.yml).
+из run `52017991191` на странице [Actions](https://github.com/flinchiks6/davinciostest/actions/workflows/ubports.yml).
 
 ## Перед установкой
 
@@ -124,7 +127,7 @@ fastboot getvar unlocked
 
 ### 2. Скачайте образы
 
-Скачайте оба артефакта из full run `51954112627` и распакуйте их в одну папку.
+Скачайте оба артефакта из full run `52017991191` и распакуйте их в одну папку.
 Должны быть:
 
 ```text

@@ -162,7 +162,7 @@ Source links:
 - https://github.com/ArrowOS-Devices/android_device_xiaomi_davinci/blob/arrow-11.0/BoardConfig.mk
 - https://github.com/ArianK16a/android_device_xiaomi_davinci/blob/lineage-18.1/BoardConfig.mk
 
-## 2.1 Hardware-fix overlay follow-up (2026-12-26)
+## 2.1 Hardware-fix overlay follow-up (2026-12-25)
 
 The experimental patch is `patches/davinci-hardware-fixes.patch`, applied to
 `intycat/ut-davinci@849f3f9d8b3afa64ab2aece128cfa401a4c28066` by the Ubuntu
@@ -198,9 +198,11 @@ host `/vendor` path. No `.halium-overlay-dir` is needed for the existing
 `archive` mode, the required `system/opt/halium-overlay/...` members of
 `device_davinci.tar.xz`. In `rootfs` mode it uses `debugfs` to check the same
 files at `/opt/halium-overlay/...` in the raw `out/rootfs.img` without mounting
-it. These are structural checks only. No image has yet
-been built from this patch and no flash, Wi-Fi, camera, or other hardware test
-has been performed.
+it. Full CI run `52017991191` succeeded on commit `2f5aebb`: it built the
+boot/DTBO/vbmeta and Ubuntu Touch system images and passed the source,
+device-tarball, raw-rootfs, AVB, and image-layout structural checks. These are
+not hardware results. No flash, Wi-Fi, camera, or other hardware test has been
+performed.
 
 ## 3. Droidian route
 

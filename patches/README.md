@@ -28,6 +28,7 @@ python3 ../scripts/verify-davinci-overlays.py source .
 ```
 
 CI also checks the packaged device tarball and the raw `out/rootfs.img` with
-`scripts/verify-davinci-overlays.py archive` and `rootfs` modes. No hardware
-validation has been performed. A CI image build and an on-device
-boot/Wi-Fi/pop-up-camera test are still required.
+`scripts/verify-davinci-overlays.py archive` and `rootfs` modes. Full CI run
+`52017991191` built the images and passed those structural checks on commit
+`2f5aebb`. No hardware validation has been performed; an on-device
+boot/Wi-Fi/pop-up-camera test is still required.
