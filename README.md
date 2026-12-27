@@ -62,6 +62,28 @@ MIUI vendor blobs и не заменяет раздел `/vendor`**. Для не
 их структуру и пути в device tarball и финальном rootfs; загрузка, Wi‑Fi и
 pop-up camera ещё не проверены на телефоне.
 
+## Waydroid kernel support (experimental)
+
+CI также применяет [`patches/davinci-waydroid-kernel.patch`](patches/davinci-waydroid-kernel.patch)
+к `kernel-fragments/halium.config` pinned scaffold. Hardware-fix overlay и его
+display/motor/camera/Wi-Fi настройки не изменяются.
+
+Kernel fragment добавляет отдельные статические Binder nodes
+`anbox-binder`, `anbox-hwbinder` и `anbox-vndbinder`, сохраняя обычные
+`binder`, `hwbinder` и `vndbinder` для Halium. В этом 4.14 `binder.c` статические
+nodes создаются только при отключённом BinderFS, поэтому fragment явно задаёт
+`CONFIG_ANDROID_BINDERFS` как disabled; это также согласуется с davinci
+Droidian Halium configuration. Для HWC включаются `SYNC_FILE` и `SW_SYNC`
+(символа `SW_SYNC_USER` в этом kernel нет). Сетевой fragment включает bridge,
+cgroup classid и netfilter options, необходимые для LXC/IPv4 пути Waydroid;
+IPv6 NAT не включается без отдельной настройки.
+
+Workflow проверяет fragment до сборки и фактический merged `.config` после
+сборки kernel, а не только текст patch. Это structural checks: они не
+устанавливают Waydroid, не скачивают Android image и не доказывают запуск
+контейнера. Для device test нужны совместимые Android 11 vendor/system files,
+затем отдельно `waydroid init` и проверка Binder nodes, sync device и сети.
+
 ## Статус и артефакты
 
 Новейший experimental full-сборка с hardware-fix patch:
@@ -205,9 +227,10 @@ descriptor. Локальный Python-checker не выполняет крипт
 [workflow `ubports.yml`](.github/workflows/ubports.yml), запустите
 **UBports Android 11 (davinci)** с `full = true` и скачайте готовые артефакты.
 Workflow сам получает pinned scaffold и build-tools, применяет hardware-fix
-patch, собирает kernel/boot/DTBO, создаёт `system.img` и запускает проверки
-исходных overlay, device tarball, raw rootfs и образов. Старые артефакты выше собраны до
-этого patch и не доказывают работоспособность новых Wi‑Fi/camera изменений.
+и Waydroid kernel patch, собирает kernel/boot/DTBO, создаёт `system.img` и
+запускает проверки исходных overlay, merged kernel config, device tarball,
+raw rootfs и образов. Старые артефакты выше собраны до этих изменений и не
+dоказывают работоспособность новых Wi‑Fi/camera/Waydroid настроек.
 
 Для локальной сборки нужны Ubuntu 22.04, зависимости из workflow, достаточно
 места на диске и возможность работать с loop devices через `sudo`.

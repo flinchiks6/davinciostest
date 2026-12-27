@@ -1,0 +1,29 @@
+--- a/kernel-fragments/halium.config
++++ b/kernel-fragments/halium.config
+@@ -85,9 +85,25 @@
+ # CONFIG_STATIC_USERMODEHELPER is not set
+ 
+ # --- Waydroid / container binder names -------------------------------------
+-CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder"
++# Waydroid's HALIUM_11 initializer prefers its own anbox-* Binder domain.
++# Keep the plain nodes for the Halium android container as well.  This binder
++# implementation creates static device nodes only when BinderFS is disabled;
++# the davinci Droidian Halium configuration uses the same mode.
++# CONFIG_ANDROID_BINDERFS is not set
++CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder,anbox-binder,anbox-hwbinder,anbox-vndbinder"
++
++# This 4.14 tree has no SW_SYNC_USER symbol.  SYNC_FILE is provided by DRM;
++# SW_SYNC supplies the sync-file validation interface used by Android HWC.
++CONFIG_SYNC_FILE=y
++CONFIG_SW_SYNC=y
+ 
+ # --- networking (tethering, Android container) -----------------------------
++# Waydroid uses an LXC bridge and the legacy iptables backend.  Keep bridge
++# filtering, cgroup classification, and the existing IPv4 NAT path available.
++CONFIG_BRIDGE_NETFILTER=y
++CONFIG_NETFILTER_XT_MATCH_ADDRTYPE=y
++CONFIG_NET_CLS_CGROUP=y
++CONFIG_CGROUP_NET_CLASSID=y
+ CONFIG_NETFILTER_XT_TARGET_CHECKSUM=y
+ CONFIG_USB_CONFIGFS_RNDIS=y
+ 

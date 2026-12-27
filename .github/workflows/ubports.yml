@@ -65,6 +65,14 @@ jobs:
           git apply ../patches/davinci-hardware-fixes.patch
           python3 ../scripts/verify-davinci-overlays.py source .
 
+      - name: Apply Waydroid kernel configuration
+        working-directory: port
+        run: |
+          git apply --check ../patches/davinci-waydroid-kernel.patch
+          git apply ../patches/davinci-waydroid-kernel.patch
+          python3 ../scripts/verify-waydroid-kernel-config.py fragment \
+            kernel-fragments/halium.config
+
       - name: Free disk space
         run: |
           sudo rm -rf \
@@ -117,6 +125,20 @@ jobs:
             echo "::error title=UBports boot build failed (rc=$rc)::${msg}"
             exit "$rc"
           fi
+
+      - name: Verify merged Waydroid kernel configuration
+        working-directory: port
+        run: |
+          # build-kernel.sh uses this output directory for the actual merged
+          # .config.  Check it rather than assuming the fragment survived
+          # Kconfig dependency resolution.
+          config=workdir/downloads/KERNEL_OBJ/.config
+          if [ ! -f "$config" ]; then
+            config=$(find workdir -path '*/KERNEL_OBJ/.config' -type f -print -quit)
+          fi
+          test -f "$config"
+          grep -q '^CONFIG_MACH_XIAOMI_DAVINCI=y$' "$config"
+          python3 ../scripts/verify-waydroid-kernel-config.py merged "$config"
 
       - name: Collect boot artifacts
         working-directory: port
