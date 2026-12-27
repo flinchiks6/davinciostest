@@ -34,9 +34,10 @@ python3 ../scripts/verify-davinci-overlays.py source .
 
 CI also checks the packaged device tarball and the raw `out/rootfs.img` with
 `scripts/verify-davinci-overlays.py archive` and `rootfs` modes. Full CI run
-`52025555724` built the images and passed those structural checks on commit
-`e0c96de`. No hardware validation has been performed; an on-device
-boot/display/pop-up-camera test is still required.
+`52031832928` built the images with both patches and passed those structural
+checks on commit `a49acfe`. The earlier hardware-only run `52025555724`
+passed on `e0c96de`. No hardware validation has been performed; an on-device
+boot/display/pop-up-camera/Waydroid test is still required.
 
 ## Waydroid kernel fragment
 

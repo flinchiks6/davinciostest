@@ -86,23 +86,24 @@ Workflow проверяет fragment до сборки и фактический
 
 ## Статус и артефакты
 
-Новейший experimental full-сборка с hardware-fix patch:
-[`52025555724`](https://github.com/flinchiks6/davinciostest/actions/runs/52025555724)
-— успешно на commit `e0c96de`. Прошли применение patch, проверки source,
+Новейшая experimental full-сборка с Waydroid kernel support:
+[`52031832928`](https://github.com/flinchiks6/davinciostest/actions/runs/52031832928)
+— успешно на commit `a49acfe` за `22m37s`. Прошли применение обоих patch,
+проверки source и фактического merged kernel config, сборка kernel/boot/DTBO,
 device tarball и финального raw rootfs, AVB/header/layout проверки и сборка
-`system.img`. Патч содержит рабочую display-конфигурацию с vendor
-`vndservicemanager` и `LD_PRELOAD libselinux_stubs.so`, а также delayed-start
-`vendor.motor`. Это структурные проверки в CI, а не подтверждение загрузки,
-экрана или pop-up camera на телефоне.
+`system.img`. Display-конфигурация с vendor `vndservicemanager` и
+`LD_PRELOAD libselinux_stubs.so` сохранена. Это структурные проверки в CI, а
+не подтверждение загрузки, экрана, pop-up camera или запуска Waydroid на
+телефоне.
 
 | Артефакт Actions | ID / размер ZIP | Файлы |
 | --- | --- | --- |
-| `ut-davinci-boot` | `17942512541` / `20 738 208` байта | `boot.img`, `dtbo.img`, `vbmeta.img` |
-| `ut-davinci-system` | `17943575568` / `1 180 161 482` байта | `system.img` |
+| `ut-davinci-boot` | `17944444161` / `20 751 132` байта | `boot.img`, `dtbo.img`, `vbmeta.img` |
+| `ut-davinci-system` | `17945646396` / `1 180 213 057` байта | `system.img` |
 
-Предыдущая full-сборка без этого patch — run
-[`51954112627`](https://github.com/flinchiks6/davinciostest/actions/runs/51954112627)
-на commit `5f0de84`; её артефакты не включают новые Wi‑Fi/camera изменения.
+Предыдущая full-сборка без Waydroid patch — run
+[`52025555724`](https://github.com/flinchiks6/davinciostest/actions/runs/52025555724)
+на commit `e0c96de`; её артефакты не включают новые kernel/Waydroid изменения.
 Предыдущий boot-only run [`51951644651`](https://github.com/flinchiks6/davinciostest/actions/runs/51951644651)
 также прошёл проверки, но там был `full=false` и `system.img` не собирался.
 
@@ -112,7 +113,7 @@ device tarball и финального raw rootfs, AVB/header/layout прове�
 > ожидаемый Android 11 davinci device trees.
 
 Артефакты хранятся в Actions 14 дней. Для полного набора скачайте оба ZIP
-из run `52025555724` на странице [Actions](https://github.com/flinchiks6/davinciostest/actions/workflows/ubports.yml).
+из run `52031832928` на странице [Actions](https://github.com/flinchiks6/davinciostest/actions/workflows/ubports.yml).
 
 ## Перед установкой
 
@@ -152,7 +153,7 @@ fastboot getvar unlocked
 
 ### 2. Скачайте образы
 
-Скачайте оба артефакта из full run `52025555724` и распакуйте их в одну папку.
+Скачайте оба артефакта из full run `52031832928` и распакуйте их в одну папку.
 Должны быть:
 
 ```text
