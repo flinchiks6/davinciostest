@@ -65,16 +65,18 @@ pop-up camera ещё не проверены на телефоне.
 ## Статус и артефакты
 
 Новейший experimental full-сборка с hardware-fix patch:
-[`52017991191`](https://github.com/flinchiks6/davinciostest/actions/runs/52017991191)
-— успешно на commit `2f5aebb`. Прошли применение patch, проверки source,
+[`52025555724`](https://github.com/flinchiks6/davinciostest/actions/runs/52025555724)
+— успешно на commit `e0c96de`. Прошли применение patch, проверки source,
 device tarball и финального raw rootfs, AVB/header/layout проверки и сборка
-`system.img`. Это структурные проверки в CI, а не подтверждение загрузки,
-Wi‑Fi или pop-up camera на телефоне.
+`system.img`. Патч содержит рабочую display-конфигурацию с vendor
+`vndservicemanager` и `LD_PRELOAD libselinux_stubs.so`, а также delayed-start
+`vendor.motor`. Это структурные проверки в CI, а не подтверждение загрузки,
+экрана или pop-up camera на телефоне.
 
 | Артефакт Actions | ID / размер ZIP | Файлы |
 | --- | --- | --- |
-| `ut-davinci-boot` | `17940011238` / `20 737 877` байта | `boot.img`, `dtbo.img`, `vbmeta.img` |
-| `ut-davinci-system` | `17940695172` / `1 180 124 735` байта | `system.img` |
+| `ut-davinci-boot` | `17942512541` / `20 738 208` байта | `boot.img`, `dtbo.img`, `vbmeta.img` |
+| `ut-davinci-system` | `17943575568` / `1 180 161 482` байта | `system.img` |
 
 Предыдущая full-сборка без этого patch — run
 [`51954112627`](https://github.com/flinchiks6/davinciostest/actions/runs/51954112627)
@@ -88,7 +90,7 @@ Wi‑Fi или pop-up camera на телефоне.
 > ожидаемый Android 11 davinci device trees.
 
 Артефакты хранятся в Actions 14 дней. Для полного набора скачайте оба ZIP
-из run `52017991191` на странице [Actions](https://github.com/flinchiks6/davinciostest/actions/workflows/ubports.yml).
+из run `52025555724` на странице [Actions](https://github.com/flinchiks6/davinciostest/actions/workflows/ubports.yml).
 
 ## Перед установкой
 
@@ -128,7 +130,7 @@ fastboot getvar unlocked
 
 ### 2. Скачайте образы
 
-Скачайте оба артефакта из full run `52017991191` и распакуйте их в одну папку.
+Скачайте оба артефакта из full run `52025555724` и распакуйте их в одну папку.
 Должны быть:
 
 ```text

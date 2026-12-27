@@ -31,7 +31,6 @@ python3 ../scripts/verify-davinci-overlays.py source .
 
 CI also checks the packaged device tarball and the raw `out/rootfs.img` with
 `scripts/verify-davinci-overlays.py archive` and `rootfs` modes. Full CI run
-`52017991191` built the images and passed those structural checks on commit
-`2f5aebb`; that run predates the corrected display configuration. No hardware
-validation has been performed; an on-device boot/display/pop-up-camera test is
-still required.
+`52025555724` built the images and passed those structural checks on commit
+`e0c96de`. No hardware validation has been performed; an on-device
+boot/display/pop-up-camera test is still required.

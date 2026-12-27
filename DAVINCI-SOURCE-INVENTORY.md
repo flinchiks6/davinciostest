@@ -204,11 +204,11 @@ host `/vendor` path. No `.halium-overlay-dir` is needed for the existing
 `archive` mode, the required `system/opt/halium-overlay/...` members of
 `device_davinci.tar.xz`. In `rootfs` mode it uses `debugfs` to check the same
 files at `/opt/halium-overlay/...` in the raw `out/rootfs.img` without mounting
-it. Full CI run `52017991191` succeeded on commit `2f5aebb`: it built the
+it. Full CI run `52025555724` succeeded on commit `e0c96de`: it built the
 boot/DTBO/vbmeta and Ubuntu Touch system images and passed the source,
 device-tarball, raw-rootfs, AVB, and image-layout structural checks. These are
-not hardware results. No flash, Wi-Fi, camera, or other hardware test has been
-performed.
+not hardware results. No flash, display, Wi-Fi, camera, or other hardware test
+has been performed.
 
 ## 3. Droidian route
 
